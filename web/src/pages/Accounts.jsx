@@ -480,10 +480,10 @@ function AccountCard({ a, busy, canRename, onTest, onKeepalive, onRemove, onQuot
           disabled={busy || a.status === 'missing' || a.status === 'unavailable'}
           className={clsx(
             'mr-auto inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] transition disabled:opacity-40',
-            a.generationEnabled ? 'border-brand-200 bg-brand-50 text-brand-700' : 'border-[#e6eaf2] text-mist-400 hover:text-[#30364a]'
+            a.generationEnabled ? 'border-rose-200 bg-rose-50 font-semibold text-rose-600 opacity-100 hover:bg-rose-100' : 'border-[#4c46f5] bg-white font-semibold text-[#4c46f5] opacity-100 hover:bg-[#f3efff]'
           )}
         >
-          <span className={clsx('h-2 w-2 rounded-full', a.generationEnabled ? 'bg-brand-500' : 'bg-mist-300')} />
+          <span className={clsx('h-2 w-2 rounded-full', a.generationEnabled ? 'bg-rose-500' : 'bg-brand-500')} />
           {a.generationEnabled ? '移出调度' : '加入调度'}
         </button>
         <Button variant="soft" size="sm" loading={busy} onClick={onTest}>

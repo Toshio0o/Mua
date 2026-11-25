@@ -129,6 +129,7 @@ class Store:
         item = {k: v for k, v in account.items() if k not in ("cookies", "proxy")}
         item["proxy"] = public_proxy(account.get("proxy"))
         item["cookie_count"] = len(account.get("cookies", {}))
+        item["generation_enabled"] = account.get("generation_enabled", True) is not False
         return item
 
     def list_accounts(self) -> list[dict]:
@@ -160,9 +161,8 @@ class Store:
         """选择可用账号：优先复用当前已预热的健康账号（减少切号重连耗时），每满 15 次或遇错自动轮转。
         exclude_ids: 需要排除的账号 ID 集合（例如正在被其他并发线程占用的账号）。"""
         with _LOCK:
-            live = [a for a in self.accounts if a.get("enabled", True)
-                    and (not generation_only or a.get("generation_enabled", True))
-                    and a.get("cookies")]
+            live = [a for a in self.accounts if a.get("enabled", True) and a.get("cookies")
+                    and (not generation_only or a.get("generation_enabled", True) is not False)]
             if not live:
                 return None
             blocked = set(exclude_ids or [])
