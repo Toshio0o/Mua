@@ -18,7 +18,7 @@ const MINIMAP_W = 176;
 const MINIMAP_H = 116;
 const IMAGE_SIZES = ['1:1', '3:4', '4:3', '2:3', '3:2', '4:5', '5:4', '9:16', '16:9', '21:9'];
 const VIDEO_SIZES = ['9:16', '16:9', '1:1', '3:4', '4:3', '21:9'];
-const VIDEO_DURATIONS = [5, 6, 8, 10];
+const VIDEO_DURATIONS = Array.from({ length: 27 }, (_, i) => i + 4);
 
 function parseRatio(value) {
   const matched = String(value || '').match(/^(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)$/);
@@ -791,7 +791,7 @@ export default function Canvas() {
       };
       const { job } = mode === 'image'
         ? await api.createImage(body)
-        : await api.createVideo({ ...body, duration });
+        : await api.createVideo({ ...body, duration, video_mode: node.videoMode });
       setDoc((d) => ({
         ...d,
         nodes: d.nodes.map((n) => n.id === nodeId ? {
@@ -1439,10 +1439,23 @@ function CanvasNode({ node, active, price, busy, onMouseDown, onPortDown, onResi
               value={duration}
               onChange={(e) => onPatch({ duration: Number(e.target.value) })}
               className="h-8 w-[60px] shrink-0 cursor-pointer rounded-lg border border-[#e6eaf2] bg-white px-1 font-mono text-[11px] text-[#171a24] outline-none"
-              title="时长，最高 10 秒"
+              title="时长，4 至 30 秒"
             >
               {VIDEO_DURATIONS.map((d) => <option key={d} value={d}>{d}s</option>)}
             </select>
+          )}
+          {node.type === 'video' && (
+            <div role="group" aria-label="视频模式" className="flex w-full items-center gap-1 rounded-lg border border-[#e6eaf2] bg-white p-1">
+              <span className="px-1 text-[11px] text-slate-500">模式</span>
+              {[['', '自动'], ['edit', '编辑'], ['extend', '续拍']].map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={(node.videoMode || '') === value}
+                  onClick={() => onPatch({ videoMode: value })}
+                  className={clsx('flex-1 rounded-md px-1 py-1 text-[11px] font-medium',
+                    (node.videoMode || '') === value ? 'bg-indigo-100 text-indigo-700' : 'text-slate-500 hover:bg-slate-100')}>
+                  {label}
+                </button>
+              ))}
+            </div>
           )}
           <button
             type="button"

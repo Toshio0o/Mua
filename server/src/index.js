@@ -1,3 +1,6 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -52,6 +55,18 @@ app.get('/api/health', (_req, res) => {
     upstream: CFG.museBase,
     site: getSettings().siteName,
   });
+});
+
+const runGit = promisify(execFile);
+const upstreamDir = fileURLToPath(new URL('../../upstream/muse2api/', import.meta.url));
+app.get('/api/upstream-update', requireAuth, async (_req, res) => {
+  try {
+    const opts = { cwd: upstreamDir, timeout: 20000, windowsHide: true };
+    const local = (await runGit('git', ['rev-parse', 'HEAD'], opts)).stdout.trim();
+    const remote = (await runGit('git', ['ls-remote', 'origin', 'refs/heads/main'], opts)).stdout.trim().split(/\s+/)[0];
+    if (!/^[a-f0-9]{40}$/.test(remote)) throw new Error('版本读取失败');
+    res.json({ local, remote, updateAvailable: local !== remote, checkedAt: Date.now() });
+  } catch { res.status(502).json({ error: '无法检查上游版本，请检查网络和 Git 环境' }); }
 });
 
 app.use('/api/auth', authRoutes);

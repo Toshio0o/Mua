@@ -35,7 +35,7 @@ export const CFG = {
   allowRegister: (process.env.ALLOW_REGISTER ?? '1') !== '0',
 
   // 默认时长/画幅。图片和视频的可用比例不同，不能共用一份名单。
-  videoDurations: [5, 6, 8, 10],
+  videoDurations: Array.from({ length: 27 }, (_, i) => i + 4),
   imageSizes: ['1:1', '3:4', '4:3', '2:3', '3:2', '4:5', '5:4', '9:16', '16:9', '21:9'],
   videoSizes: ['9:16', '16:9', '1:1', '3:4', '4:3', '21:9'],
   sizes: ['1:1', '3:4', '4:3', '2:3', '3:2', '4:5', '5:4', '9:16', '16:9', '21:9'],

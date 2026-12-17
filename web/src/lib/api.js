@@ -29,6 +29,7 @@ async function request(path, { method = 'GET', body, form } = {}) {
 }
 
 export const api = {
+  checkUpstreamUpdate: () => request('/api/upstream-update'),
   register: (b) => request('/api/auth/register', { method: 'POST', body: b }),
   login: (b) => request('/api/auth/login', { method: 'POST', body: b }),
   invite: () => request('/api/auth/invite'),

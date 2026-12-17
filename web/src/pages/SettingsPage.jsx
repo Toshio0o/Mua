@@ -10,12 +10,21 @@ const TABS = [
   { key: 'profile', label: '个人资料', icon: UserIcon },
   { key: 'security', label: '账号安全', icon: Shield },
   { key: 'prefs', label: '偏好设置', icon: Palette },
+  { key: 'updates', label: '上游更新', icon: Save },
 ];
 
 export default function SettingsPage() {
   const { user, refresh, logout } = useAuth();
   const toast = useToast();
   const nav = useNavigate();
+  const [updateInfo, setUpdateInfo] = useState(null);
+  const [checking, setChecking] = useState(false);
+  async function checkUpdate() {
+    setChecking(true);
+    try { setUpdateInfo(await api.checkUpstreamUpdate()); }
+    catch (e) { setUpdateInfo({ error: e.message }); }
+    finally { setChecking(false); }
+  }
   const [tab, setTab] = useState('profile');
 
   const [name, setName] = useState(user?.name || '');
@@ -91,6 +100,16 @@ export default function SettingsPage() {
       </div>
 
       <div className="mt-4 card p-5">
+        {tab === 'updates' && (
+          <div className="space-y-3 text-[13px] text-mist-200">
+            <button onClick={checkUpdate} disabled={checking} className="rounded-xl brand-gradient px-4 py-2 text-white disabled:opacity-50">
+              {checking ? '正在检查' : '验证上游更新'}
+            </button>
+            {updateInfo && <div>{updateInfo.error || (updateInfo.updateAvailable ? '上游版本与本地不同，有更新待核对' : '本地已是上游最新版本')}
+              {updateInfo.local && <p className="mt-2 font-mono">本地 {updateInfo.local.slice(0, 7)} / 上游 {updateInfo.remote.slice(0, 7)}</p>}
+            </div>}
+          </div>
+        )}
         {tab === 'profile' && (
           <div className="space-y-5">
             <div className="flex items-center gap-4">

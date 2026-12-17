@@ -108,7 +108,7 @@ r.post('/upload', requireAuth, upload.array('files', 10), (req, res) => {
 
 /* ------------------------------ 视频 ------------------------------ */
 r.post('/videos', requireAuth, async (req, res) => {
-  const { prompt, duration = 5, size = '16:9', images = [], model = 'muse-video', extra = null } = req.body || {};
+  const { prompt, duration = 5, size = '16:9', images = [], model = 'muse-video-2.0', video_mode = null, extra = null } = req.body || {};
   if (!prompt || String(prompt).trim().length < 2) {
     return res.status(400).json({ error: '请填写画面描述' });
   }
@@ -136,6 +136,7 @@ r.post('/videos', requireAuth, async (req, res) => {
       size: params.size,
     };
     if (refs.length) payload.images = refs;
+    if (video_mode === 'edit' || video_mode === 'extend') payload.video_mode = video_mode;
     if (extra) payload.extra = String(extra).slice(0, 500);
 
     const out = await muse.createVideo(payload);
@@ -173,7 +174,7 @@ r.post('/images', requireAuth, async (req, res) => {
 
   try {
     const refs = normalizeRefs(images);
-    const payload = { prompt: String(prompt).trim(), model: 'muse-image', size: params.size };
+    const payload = { prompt: String(prompt).trim(), model: 'muse-image-2.0', size: params.size };
     if (refs.length) payload.images = refs;
 
     const out = await muse.createImageTask(payload);

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { BookOpen, FolderKanban, Workflow, KeyRound, LogOut, Camera, Loader2, Shield, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { BookOpen, FolderKanban, Workflow, KeyRound, LogOut, Camera, Loader2, Shield, PanelLeftClose, PanelLeftOpen, RefreshCw } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth } from '../store/auth.jsx';
 import { api } from '../lib/api.js';
@@ -23,6 +23,15 @@ export default function Layout() {
   const avatarRef = useRef(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
+  const [updateOpen, setUpdateOpen] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState(null);
+  const [checking, setChecking] = useState(false);
+  async function checkUpdate() {
+    setChecking(true);
+    try { setUpdateInfo(await api.checkUpstreamUpdate()); }
+    catch (e) { setUpdateInfo({ error: e.message }); }
+    finally { setChecking(false); }
+  }
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const sidebarKey = `mua_sidebar_expanded_${user?.id || user?.email || 'default'}`;
@@ -109,6 +118,12 @@ export default function Layout() {
         </nav>
 
         <div className={clsx('mt-auto flex w-full flex-col gap-2', sidebarOpen ? 'items-stretch px-3' : 'items-center')}>
+          <button type="button" title="上游更新" aria-label="上游更新"
+            onClick={() => { setUpdateOpen(true); checkUpdate(); }}
+            className={clsx('flex rounded-xl py-2 text-mist-400 transition hover:bg-ink-800 hover:text-ink-950', sidebarOpen ? 'items-center gap-3 px-3 text-left' : 'w-10 justify-center')}>
+            <RefreshCw size={16} />
+            {sidebarOpen && <span className="text-[13px] font-medium">上游更新</span>}
+          </button>
           <button
             type="button"
             onClick={() => setPasswordOpen(true)}
@@ -163,6 +178,14 @@ export default function Layout() {
         <Outlet />
       </main>
 
+      <Modal open={updateOpen} onClose={() => setUpdateOpen(false)} title="上游更新">
+        <div className="space-y-3 text-[13px]">
+          <button disabled={checking} onClick={checkUpdate} className="rounded-xl brand-gradient px-4 py-2 text-white disabled:opacity-50">{checking ? '正在检查' : '验证上游更新'}</button>
+          {updateInfo && <div>{updateInfo.error || (updateInfo.updateAvailable ? '发现上游版本变化' : '本地已是上游最新版本')}
+            {updateInfo.local && <p className="mt-2 font-mono">本地 {updateInfo.local.slice(0, 7)} / 上游 {updateInfo.remote.slice(0, 7)}</p>}
+          </div>}
+        </div>
+      </Modal>
       <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
       <Modal open={tutorialOpen} onClose={() => setTutorialOpen(false)} title="Mua 画布使用教程" width="max-w-2xl">
         <div className="max-h-[70vh] space-y-6 overflow-y-auto pr-1 text-[13px] leading-6 text-mist-300">
