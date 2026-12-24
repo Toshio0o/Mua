@@ -7,9 +7,25 @@ function State($status, $message) {
     ConvertTo-Json | Set-Content -LiteralPath $StateFile -Encoding utf8
 }
 function GitRun {
-  $result = & git -C $up @args 2>&1
-  if ($LASTEXITCODE -ne 0) { throw "Git 操作失败：$result" }
-  return ($result -join "`n").Trim()
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = 'git'
+  $psi.WorkingDirectory = $up
+  $psi.Arguments = ($args -join ' ')
+  $psi.UseShellExecute = $false
+  $psi.CreateNoWindow = $true
+  $psi.RedirectStandardOutput = $true
+  $psi.RedirectStandardError = $true
+  $process = [System.Diagnostics.Process]::Start($psi)
+  $stdout = $process.StandardOutput.ReadToEndAsync()
+  $stderr = $process.StandardError.ReadToEndAsync()
+  if (!$process.WaitForExit(120000)) {
+    $process.Kill()
+    throw 'Git 操作超时'
+  }
+  $output = $stdout.GetAwaiter().GetResult()
+  $errText = $stderr.GetAwaiter().GetResult()
+  if ($process.ExitCode -ne 0) { throw "Git $($args -join ' ') 失败，退出码 $($process.ExitCode)：$errText $output" }
+  return $output.Trim()
 }
 $saved = $null
 $old = $null
@@ -23,15 +39,23 @@ try {
   & git -C $up merge-base --is-ancestor HEAD origin/main
   if ($LASTEXITCODE -ne 0) { throw '本地与上游已分叉，无法自动合并' }
   if ($changes) {
-    $before = (& git -C $up rev-parse -q --verify refs/stash 2>$null)
-    GitRun stash push -m 'Mua update scheduling backup' -- app.py store.py | Out-Null
+    $before = ''
+    if (Test-Path (Join-Path $up '.git/refs/stash')) { $before = GitRun rev-parse refs/stash }
+    GitRun stash push -m Mua-scheduling-backup -- app.py store.py | Out-Null
     $saved = GitRun rev-parse refs/stash
     if (!$saved -or $saved -eq $before) { throw '无法备份本地调度修改' }
   }
   GitRun merge --ff-only origin/main | Out-Null
   $advanced = $true
   if ($saved) {
-    GitRun stash apply $saved | Out-Null
+    try { GitRun stash apply $saved | Out-Null }
+    catch {
+      # Keep the original changes in the stash and reapply the known Mua scheduling integration.
+      GitRun restore --source=HEAD --staged --worktree -- app.py store.py | Out-Null
+      $python = Join-Path $up '.venv/Scripts/python.exe'
+      & $python (Join-Path $PSScriptRoot 'apply-mua-scheduling.py') $up
+      if ($LASTEXITCODE -ne 0) { throw '调度补丁无法适配新版本' }
+    }
   }
 } catch {
   $reason = $_.Exception.Message
@@ -51,11 +75,15 @@ try {
   if ($line) {
     $listener = [int](($line.ToString().Trim() -split '\s+')[-1])
     $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$listener"
-    if ($proc.CommandLine -notmatch 'uvicorn\s+app:app' -or $proc.Name -notmatch '^python') {
-      throw '上游端口被其他进程占用'
-    }
+    if ($proc.Name -notmatch '^python') { throw '上游端口被其他进程占用' }
     $parent = Get-CimInstance Win32_Process -Filter "ProcessId=$($proc.ParentProcessId)"
-    if (($proc.CommandLine + ' ' + $parent.CommandLine) -notlike "*$up*") { throw '无法确认上游进程归属' }
+    $command = $proc.CommandLine + ' ' + $parent.CommandLine
+    if ($command.Trim()) {
+      if ($command -notmatch 'uvicorn\s+app:app' -or $command -notlike "*$up*") { throw '无法确认上游进程归属' }
+    } else {
+      $spec = Invoke-RestMethod 'http://127.0.0.1:18610/openapi.json' -TimeoutSec 10
+      if ($spec.info.title -ne 'muse2api' -or !$spec.paths.'/v1/videos') { throw '无法确认上游服务' }
+    }
     Stop-Process -Id $listener -Force
     Start-Sleep -Seconds 2
   }

@@ -71,6 +71,11 @@ app.post('/api/upstream-sync', requireAuth, requireAdmin, (_req, res) => {
     fs.writeFileSync(updateState, JSON.stringify({ status: 'running', startedAt: Date.now() }));
     const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', updateScript, '-StateFile', updateState], { detached: true, windowsHide: true, stdio: 'ignore' });
     child.on('error', () => fs.writeFileSync(updateState, JSON.stringify({ status: 'failed', message: '无法启动更新程序' })));
+    child.on('exit', () => {
+      if (readSyncState()?.status === 'running') {
+        fs.writeFileSync(updateState, JSON.stringify({ status: 'failed', message: '更新程序提前退出，请重新检查更新', finishedAt: Date.now() }));
+      }
+    });
     child.unref();
     res.status(202).json({ status: 'running' });
   } catch { res.status(500).json({ error: '无法启动更新程序' }); }
