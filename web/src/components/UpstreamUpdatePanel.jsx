@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Loader2, CheckCircle2 } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../store/auth.jsx';
 
@@ -8,9 +9,10 @@ export default function UpstreamUpdatePanel() {
   const [sync, setSync] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [checked, setChecked] = useState(false);
   async function check() {
-    setBusy(true); setError('');
-    try { setInfo(await api.checkUpstreamUpdate()); }
+    setBusy(true); setError(''); setChecked(false);
+    try { setInfo(await api.checkUpstreamUpdate()); setChecked(true); }
     catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
@@ -52,7 +54,8 @@ export default function UpstreamUpdatePanel() {
   return (
     <div className="space-y-3 text-[13px]">
       <div className="flex gap-2">
-        <button disabled={busy || running} onClick={check} className="rounded-xl border px-4 py-2 disabled:opacity-50">
+        <button disabled={busy || running} aria-busy={busy} onClick={check} className="flex items-center gap-2 rounded-xl border border-brand-500/50 px-4 py-2 cursor-pointer transition hover:bg-brand-500/10 active:scale-95 focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60">
+          {busy && <Loader2 size={15} className="animate-spin" />}
           {busy ? '正在检查' : '检查更新'}
         </button>
         {info?.updateAvailable && user?.role === 'admin' && (
@@ -61,6 +64,7 @@ export default function UpstreamUpdatePanel() {
           </button>
         )}
       </div>
+      {checked && <p role="status" className="flex items-center gap-2 text-emerald-600"><CheckCircle2 size={15} /> 检查完成</p>}
       {info && <div>{info.updateAvailable ? '发现上游更新' : '本地已是最新版本'}
         <p className="mt-2 font-mono">本地 {info.local.slice(0, 7)} / 上游 {info.remote.slice(0, 7)}</p>
       </div>}

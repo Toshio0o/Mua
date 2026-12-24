@@ -39,6 +39,13 @@ async function github(url, accept = 'application/vnd.github+json') {
   if (!res.ok) throw new Error('GitHub 返回 HTTP ' + res.status);
   return res;
 }
+async function publicAsset(tag, name) {
+  const url = 'https://github.com/' + repo + '/releases/' +
+    (tag ? 'download/' + tag : 'latest/download') + '/' + name;
+  const res = await fetch(url, { headers: { 'User-Agent': 'Mua-Updater' }, signal: AbortSignal.timeout(60000) });
+  if (!res.ok) throw new Error('GitHub 更新文件返回 HTTP ' + res.status);
+  return res;
+}
 function validate(m) {
   if (!/^\d+\.\d+\.\d+$/.test(m.version) || m.filename !== 'mua-' + m.version + '.zip' ||
       !/^[a-f0-9]{64}$/.test(m.sha256) ||
@@ -47,6 +54,15 @@ function validate(m) {
 }
 async function check() {
   try {
+    // Public release downloads do not consume the REST API's shared rate limit.
+    if (!process.env.MUA_RELEASE_TOKEN) {
+      const m = await (await publicAsset(null, 'mua-update.json')).json();
+      validate(m);
+      release = { manifest: m, notes: '', available: newer(m.version, version) };
+      checkError = null;
+      lastCheck = Date.now();
+      return;
+    }
     const r = await (await github('https://api.github.com/repos/' + repo + '/releases/latest')).json();
     const manifest = r.assets?.find(a => a.name === 'mua-update.json');
     if (!manifest || !/^v\d+\.\d+\.\d+$/.test(r.tag_name)) throw new Error('最新发布缺少签名更新包');
@@ -81,7 +97,9 @@ async function install() {
   const current = release;
   write(stateFile, { status: 'downloading', version: current.manifest.version });
   try {
-    const res = await github('https://api.github.com/repos/' + repo + '/releases/assets/' + current.assetId, 'application/octet-stream');
+    const res = current.assetId
+      ? await github('https://api.github.com/repos/' + repo + '/releases/assets/' + current.assetId, 'application/octet-stream')
+      : await publicAsset('v' + current.manifest.version, current.manifest.filename);
     const bytes = Buffer.from(await res.arrayBuffer());
     if (createHash('sha256').update(bytes).digest('hex') !== current.manifest.sha256) throw new Error('更新包校验失败');
     validate(current.manifest);
