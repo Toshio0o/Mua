@@ -29,6 +29,10 @@ async function request(path, { method = 'GET', body, form } = {}) {
 }
 
 export const api = {
+  muaUpdate: () => request('/api/mua-update'),
+  checkMuaUpdate: () => request('/api/mua-update/check', { method: 'POST' }),
+  setMuaAutoUpdate: auto => request('/api/mua-update', { method: 'PATCH', body: { auto } }),
+  installMuaUpdate: () => request('/api/mua-update/install', { method: 'POST' }),
   syncUpstream: () => request('/api/upstream-sync', { method: 'POST' }),
   upstreamSyncStatus: () => request('/api/upstream-sync'),
   checkUpstreamUpdate: () => request('/api/upstream-update'),

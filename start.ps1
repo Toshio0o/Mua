@@ -46,6 +46,11 @@ Write-Host ""
 
 # ---------- 1. Python 环境 ----------
 $pyExe = Join-Path $upstream '.venv\Scripts\python.exe'
+$pythonPointer = Join-Path $server 'data\mua-python-path.txt'
+if (Test-Path $pythonPointer) {
+  $runtimePython = (Get-Content -LiteralPath $pythonPointer -Raw -Encoding UTF8).Trim()
+  if (Test-Path -LiteralPath $runtimePython) { $pyExe = $runtimePython }
+}
 if (-not (Test-Path $pyExe)) {
   Write-Host "[1/4] 创建 Python 虚拟环境并安装依赖…" -ForegroundColor Yellow
   $py = "$env:LOCALAPPDATA\Programs\Python\Python311\python.exe"

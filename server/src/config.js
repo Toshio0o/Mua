@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -8,7 +9,7 @@ export const ROOT = path.resolve(__dirname, '..');
 const num = (v, d) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? d : Number(v));
 
 export const CFG = {
-  appVersion: '1.2.12',
+  appVersion: JSON.parse(fs.readFileSync(path.join(ROOT, '../web/package.json'), 'utf8')).version,
   port: num(process.env.PORT, 8787),
   host: process.env.HOST || '127.0.0.1',
 

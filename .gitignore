@@ -20,3 +20,5 @@ web/dev.err.log
 
 # 截图（按需保留）
 shots/*.png
+release-output/
+**/__pycache__/

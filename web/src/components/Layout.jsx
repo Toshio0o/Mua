@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { BookOpen, FolderKanban, Workflow, KeyRound, LogOut, Camera, Loader2, Shield, PanelLeftClose, PanelLeftOpen, RefreshCw } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuth } from '../store/auth.jsx';
 import { api } from '../lib/api.js';
 import UpstreamUpdatePanel from './UpstreamUpdatePanel.jsx';
+import MuaUpdatePanel from './MuaUpdatePanel.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 import ChangePasswordModal from './ChangePasswordModal.jsx';
 import { Modal, useToast } from './ui.jsx';
@@ -25,6 +26,15 @@ export default function Layout() {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [avatarLoadFailed, setAvatarLoadFailed] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
+  const [muaUpdateOpen, setMuaUpdateOpen] = useState(false);
+  const [muaAvailable, setMuaAvailable] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => api.muaUpdate().then(data => { if (active) setMuaAvailable(data.available); }).catch(() => {});
+    refresh();
+    const timer = setInterval(refresh, 60000);
+    return () => { active = false; clearInterval(timer); };
+  }, []);
   const [updateInfo, setUpdateInfo] = useState(null);
   const [checking, setChecking] = useState(false);
   async function checkUpdate() {
@@ -119,6 +129,11 @@ export default function Layout() {
         </nav>
 
         <div className={clsx('mt-auto flex w-full flex-col gap-2', sidebarOpen ? 'items-stretch px-3' : 'items-center')}>
+          <button type="button" title="Mua 更新" onClick={() => setMuaUpdateOpen(true)}
+            className={clsx('flex rounded-xl py-2 text-mist-400 hover:bg-ink-800', sidebarOpen ? 'items-center gap-3 px-3' : 'w-10 justify-center')}>
+            <span className="relative"><RefreshCw size={16} />{muaAvailable && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-rose-500" />}</span>
+            {sidebarOpen && <span className="text-[13px] font-medium">Mua 更新</span>}
+          </button>
           <button type="button" title="上游更新" aria-label="上游更新"
             onClick={() => setUpdateOpen(true)}
             className={clsx('flex rounded-xl py-2 text-mist-400 transition hover:bg-ink-800 hover:text-ink-950', sidebarOpen ? 'items-center gap-3 px-3 text-left' : 'w-10 justify-center')}>
@@ -179,6 +194,9 @@ export default function Layout() {
         <Outlet />
       </main>
 
+      <Modal open={muaUpdateOpen} onClose={() => setMuaUpdateOpen(false)} title="Mua 更新">
+        <MuaUpdatePanel />
+      </Modal>
       <Modal open={updateOpen} onClose={() => setUpdateOpen(false)} title="上游更新">
         <UpstreamUpdatePanel />
       </Modal>

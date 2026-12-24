@@ -20,10 +20,12 @@ import queueRoutes from './routes/queue.js';
 import teamRoutes from './routes/team.js';
 import chatRoutes from './routes/chat.js';
 import projectRoutes from './routes/projects.js';
+import { setupMuaUpdates } from './mua-updates.js';
 
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '80mb' }));
+setupMuaUpdates(app);
 
 // 简易 CORS：开发期前端跑在 5173；绑定接口允许任意来源（用一次性 code 认证）
 app.use((req, res, next) => {

@@ -1,0 +1,33 @@
+name: Publish Mua release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build frontend
+        run: |
+          npm ci --prefix web
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build --prefix web
+      - name: Sign release
+        env:
+          MUA_RELEASE_SIGNING_KEY: ${{ secrets.MUA_RELEASE_SIGNING_KEY }}
+        run: |
+          $version = "${{ github.ref_name }}".Substring(1)
+          node scripts/build-mua-release.mjs $version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publish assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $assets = @(Get-ChildItem release-output -File | ForEach-Object { $_.FullName })
+          gh release create "${{ github.ref_name }}" @assets --title "Mua ${{ github.ref_name }}" --generate-notes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
