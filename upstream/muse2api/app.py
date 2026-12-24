@@ -281,7 +281,10 @@ class AccountPoolManager:
             self.cond.notify_all()
 
 
-GEN_LOCK = ConcurrencyLock(limit=CFG.max_concurrency)
+# Mua runtime scheduler integration
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "scripts")))
+from mua_scheduler import RuntimeScheduler, install as install_mua_scheduler
+GEN_LOCK = RuntimeScheduler(CFG.max_concurrency, CFG.data_dir)
 ACCOUNT_POOL = AccountPoolManager(store)
 IMAGE_TASK_LOCK = threading.Lock()
 QUEUE_POLICY = QueuePolicy(os.path.join(CFG.data_dir, "generation-queue.json"))
@@ -3871,3 +3874,6 @@ async def _startup():
 @app.on_event("shutdown")
 def _shutdown():
     engine.stop()
+
+
+install_mua_scheduler(app, auth, GEN_LOCK)

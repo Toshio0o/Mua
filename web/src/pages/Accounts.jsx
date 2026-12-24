@@ -30,7 +30,7 @@ export default function Accounts() {
   const [guide, setGuide] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
   const [q, setQ] = useState('');
-  const [scheduler, setScheduler] = useState({ maxConcurrency: 8 });
+  const [scheduler, setScheduler] = useState({ maxConcurrency: null });
   const [schedulerBusy, setSchedulerBusy] = useState(false);
   const [batchAction, setBatchAction] = useState(null);
   const [batchProgress, setBatchProgress] = useState(null);
@@ -44,7 +44,7 @@ export default function Accounts() {
       const out = await api.accounts();
       setList(out.accounts);
       setSummary(out.summary || null);
-      setScheduler(out.scheduler || { maxConcurrency: 8 });
+      setScheduler(out.scheduler || { maxConcurrency: null });
       setUpstreamUp(out.upstreamUp !== false);
     } catch (e) {
       toast(e.message, 'error');
@@ -234,23 +234,24 @@ export default function Accounts() {
             <SlidersHorizontal size={14} className="text-brand-500" /> 账号调度
           </h2>
           <p className="mt-1 text-[11.5px] leading-5 text-mist-400">
-            每条生成或对话请求只分配给一个已勾选账号。并发数是同时运行上限，实际并行数还受已勾选账号数量限制。
+            并发数为上游实时槽位上限。实际并行数受可用账号数量限制，视频过载重试可能占用两个槽位。
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2 text-[12px] text-mist-300">
           <span>并发任务</span>
           {user?.role === 'admin' ? (
             <select
-              value={scheduler.maxConcurrency}
-              disabled={schedulerBusy || !upstreamUp}
+              value={scheduler.maxConcurrency ?? ''}
+              disabled={schedulerBusy || !upstreamUp || scheduler.maxConcurrency == null}
               onChange={(event) => changeConcurrency(event.target.value)}
               className="h-9 rounded-lg border border-[#e6eaf2] bg-white px-3 font-mono text-[12px] text-[#171a24] outline-none disabled:opacity-50"
               aria-label="同时运行任务数"
             >
+              {scheduler.maxConcurrency == null && <option value="">未连接</option>}
               {Array.from({ length: 8 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}
             </select>
           ) : (
-            <b className="font-mono text-[#171a24]">{scheduler.maxConcurrency}</b>
+            <b className="font-mono text-[#171a24]">{scheduler.maxConcurrency ?? '未连接'}</b>
           )}
           <span className="text-mist-400">个</span>
         </div>

@@ -57,14 +57,17 @@ try {
       if ($LASTEXITCODE -ne 0) { throw '调度补丁无法适配新版本' }
     }
   }
+  $python = Join-Path $up '.venv/Scripts/python.exe'
+  & $python (Join-Path $PSScriptRoot 'patch-mua-scheduler.py') $up
+  if ($LASTEXITCODE -ne 0) { throw '并发接口适配失败' }
 } catch {
   $reason = $_.Exception.Message
-  if ($saved) {
+  if ($advanced -or $saved) {
     try {
       if ($advanced) { GitRun reset --hard $old | Out-Null }
       elseif ((GitRun diff --name-only HEAD)) { GitRun reset --hard $old | Out-Null }
-      GitRun stash apply $saved | Out-Null
-    } catch { $reason += '；恢复失败，备份保留在 Git stash 中' }
+      if ($saved) { GitRun stash apply $saved | Out-Null }
+    } catch { $reason += '；恢复失败，请检查 Git 状态和 stash 备份' }
   }
   State 'failed' $reason
   exit 1

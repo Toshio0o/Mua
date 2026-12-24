@@ -178,10 +178,10 @@ r.get('/', requireAuth, async (req, res) => {
     checkedAt: usable.map((a) => a.quota?.checkedAt).filter(Boolean).sort().pop() || null,
   };
 
-  let scheduler = { maxConcurrency: 8 };
+  let scheduler = { maxConcurrency: null, active: null };
   try {
     const out = await muse.scheduler();
-    scheduler = { maxConcurrency: out.max_concurrency || 8 };
+    scheduler = { maxConcurrency: out.max_concurrency, active: out.active };
   } catch {}
   res.json({ accounts, summary, upstreamUp, upstreamError: sync.error || null, scheduler });
 });
