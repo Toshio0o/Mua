@@ -1,3 +1,4 @@
+import UpstreamUpdatePanel from '../components/UpstreamUpdatePanel.jsx';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Settings2, Save, Loader2, LogOut, Shield, Palette, Bell, User as UserIcon } from 'lucide-react';
@@ -100,16 +101,7 @@ export default function SettingsPage() {
       </div>
 
       <div className="mt-4 card p-5">
-        {tab === 'updates' && (
-          <div className="space-y-3 text-[13px] text-mist-200">
-            <button onClick={checkUpdate} disabled={checking} className="rounded-xl brand-gradient px-4 py-2 text-white disabled:opacity-50">
-              {checking ? '正在检查' : '验证上游更新'}
-            </button>
-            {updateInfo && <div>{updateInfo.error || (updateInfo.updateAvailable ? '上游版本与本地不同，有更新待核对' : '本地已是上游最新版本')}
-              {updateInfo.local && <p className="mt-2 font-mono">本地 {updateInfo.local.slice(0, 7)} / 上游 {updateInfo.remote.slice(0, 7)}</p>}
-            </div>}
-          </div>
-        )}
+        {tab === 'updates' && <UpstreamUpdatePanel />}
         {tab === 'profile' && (
           <div className="space-y-5">
             <div className="flex items-center gap-4">

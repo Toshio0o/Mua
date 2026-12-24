@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -6,7 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { CFG, MEDIA_DIR, ROOT } from './config.js';
 import { db, getSettings } from './db.js';
-import { requireAuth, createUser, findUserByEmail } from './auth.js';
+import { requireAuth, requireAdmin, createUser, findUserByEmail } from './auth.js';
 import { startWorker } from './worker.js';
 import authRoutes from './routes/auth.js';
 import accountRoutes from './routes/accounts.js';
@@ -58,6 +58,23 @@ app.get('/api/health', (_req, res) => {
 });
 
 const runGit = promisify(execFile);
+const updateScript = fileURLToPath(new URL('../../scripts/sync-upstream.ps1', import.meta.url));
+const updateState = fileURLToPath(new URL('../data/upstream-sync-state.json', import.meta.url));
+fs.mkdirSync(path.dirname(updateState), { recursive: true });
+function readSyncState() {
+  try { return JSON.parse(fs.readFileSync(updateState, 'utf8').replace(/^\uFEFF/, '')); } catch { return null; }
+}
+app.get('/api/upstream-sync', requireAuth, (_req, res) => res.json(readSyncState() || { status: 'idle' }));
+app.post('/api/upstream-sync', requireAuth, requireAdmin, (_req, res) => {
+  if (readSyncState()?.status === 'running') return res.status(409).json({ error: '更新正在执行' });
+  try {
+    fs.writeFileSync(updateState, JSON.stringify({ status: 'running', startedAt: Date.now() }));
+    const child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', updateScript, '-StateFile', updateState], { detached: true, windowsHide: true, stdio: 'ignore' });
+    child.on('error', () => fs.writeFileSync(updateState, JSON.stringify({ status: 'failed', message: '无法启动更新程序' })));
+    child.unref();
+    res.status(202).json({ status: 'running' });
+  } catch { res.status(500).json({ error: '无法启动更新程序' }); }
+});
 const upstreamDir = fileURLToPath(new URL('../../upstream/muse2api/', import.meta.url));
 app.get('/api/upstream-update', requireAuth, async (_req, res) => {
   try {
